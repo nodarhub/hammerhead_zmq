@@ -43,7 +43,15 @@ public:
 
     void loopOnce() {
         zmq::message_t msg;
-        const auto received_bytes = socket.recv(msg, zmq::recv_flags::none);
+        try {
+            const auto received_bytes = socket.recv(msg, zmq::recv_flags::none);
+        } catch (const zmq::error_t &e) {
+            // interrupted by a signal
+            if (e.num() == EINTR) {
+                return;
+            }
+            throw;
+        }
         const nodar::zmq::ObstacleData obstacleData{static_cast<uint8_t *>(msg.data())};
         const auto &frame_id = obstacleData.frame_id;
 
